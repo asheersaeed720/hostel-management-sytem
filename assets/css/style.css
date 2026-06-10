@@ -1,0 +1,80 @@
+:root {
+  --primary: #1a4b7c;
+  --accent:  #e8a020;
+  --success: #27a85a;
+  --danger:  #e53e3e;
+  --bg:      #f4f6f9;
+  --white:   #ffffff;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', sans-serif; background: var(--bg); }
+
+/* Layout */
+.wrapper { display: flex; min-height: 100vh; }
+.sidebar { width: 210px; background: var(--primary); padding: 20px; }
+.sidebar a { display: block; color: #cce; padding: 9px 12px; border-radius: 6px; text-decoration: none; margin-bottom: 4px; }
+.sidebar a:hover, .sidebar a.active { background: rgba(255,255,255,.2); color: #fff; }
+.main { flex: 1; padding: 28px; }
+
+/* Cards */
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+.card  { background: var(--white); border-radius: 10px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,.07); }
+.card .number { font-size: 2.2rem; font-weight: 700; color: var(--primary); }
+
+/* Table */
+table { width: 100%; border-collapse: collapse; background: var(--white); border-radius: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.07); }
+th { background: var(--primary); color: #fff; padding: 11px 14px; text-align: left; }
+td { padding: 10px 14px; border-bottom: 1px solid #e5e7eb; }
+tr:last-child td { border-bottom: none; }
+tr:hover { background: #f9fafb; }
+
+/* Buttons */
+.btn         { padding: 7px 14px; border: none; border-radius: 6px; cursor: pointer; font-size: .88rem; text-decoration: none; display: inline-block; transition: opacity .2s; }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-success { background: var(--success);  color: #fff; }
+.btn-danger  { background: var(--danger);   color: #fff; }
+.btn-sm      { padding: 4px 10px; font-size: .8rem; }
+
+/* Badges */
+.badge           { padding: 3px 10px; border-radius: 20px; font-size: .78rem; font-weight: 600; }
+.badge-available { background: #d1fae5; color: #065f46; }
+.badge-occupied  { background: #fee2e2; color: #991b1b; }
+.badge-active    { background: #dbeafe; color: #1e40af; }
+
+/* Form */
+.form-box { background: var(--white); border-radius: 10px; padding: 24px; max-width: 480px; box-shadow: 0 2px 8px rgba(0,0,0,.07); }
+.form-group { margin-bottom: 14px; }
+label { display: block; font-weight: 600; margin-bottom: 5px; font-size: .9rem; }
+input, select { width: 100%; padding: 8px 11px; border: 1px solid #d1d5db; border-radius: 6px; }
+
+/* Alert */
+.alert         { padding: 10px 16px; border-radius: 7px; margin-bottom: 16px; }
+.alert-success { background: #d1fae5; color: #065f46; }
+.alert-error   { background: #fee2e2; color: #991b1b; }
+
+/* Page Headers */
+.page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.page-header h2 { color: var(--primary); font-size: 1.5rem; }
+
+/* Table Actions */
+.table-actions { display: flex; gap: 8px; }
+.table-actions .btn { margin-right: 4px; }
+
+/* Inline Edit Form in Tenants */
+.inline-edit-form { padding: 16px; background: #f8fafc; border-radius: 8px; margin: 8px 0; }
+.inline-edit-form .form-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.inline-edit-form .form-group { flex: 1; min-width: 150px; margin-bottom: 12px; }
+.inline-edit-form .form-actions { display: flex; gap: 8px; align-items: flex-end; }
+
+/* Form Box Enhancements */
+.form-box { background: var(--white); border-radius: 10px; padding: 24px; max-width: 480px; box-shadow: 0 2px 8px rgba(0,0,0,.07); border-top: 4px solid var(--primary); }
+.form-box h3 { color: var(--primary); font-size: 1.1rem; margin-bottom: 16px; }
+.form-box input:focus, .form-box select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(26, 75, 124, 0.1); }
+
+/* Button Hover Effects */
+.btn:hover { opacity: 0.9; transform: translateY(-1px); transition: all 0.2s ease; }
+.btn:active { transform: translateY(0); }
+
+/* Badge Enhancements */
+.badge { display: inline-block; text-align: center; min-width: 80px; }
