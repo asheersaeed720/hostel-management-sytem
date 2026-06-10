@@ -3,6 +3,9 @@ session_start();
 if (!isset($_SESSION['user_id'])) {
     header('Location: ../index.php'); exit;
 }
+if (($_SESSION['user_role'] ?? 'user') !== 'admin') {
+    header('Location: ../book-room.php'); exit;
+}
 require_once '../config/db.php';
 
 $baseUrl = rtrim(dirname(dirname($_SERVER['SCRIPT_NAME'])), '/\\');
@@ -83,7 +86,7 @@ $view_all = isset($_GET['view_all']);
 $status_filter = $view_all ? '' : 'active';
 $where = $status_filter ? "WHERE t.status = '$status_filter'" : "";
 
-$tenants = $pdo->query("SELECT t.*, r.room_no FROM tenants t LEFT JOIN rooms r ON t.room_id = r.id $where ORDER BY t.id DESC")->fetchAll();
+$tenants = $pdo->query("SELECT t.*, r.room_no, u.name AS user_name FROM tenants t LEFT JOIN rooms r ON t.room_id = r.id LEFT JOIN users u ON t.user_id = u.id $where ORDER BY t.id DESC")->fetchAll();
 $available_rooms = $pdo->query("SELECT * FROM rooms WHERE status='available' ORDER BY room_no")->fetchAll();
 
 include '../includes/header.php';
@@ -141,6 +144,7 @@ include '../includes/header.php';
     <thead>
         <tr>
             <th>Name</th>
+            <th>Booked By</th>
             <th>Phone</th>
             <th>CNIC</th>
             <th>Room</th>
@@ -153,6 +157,7 @@ include '../includes/header.php';
         <?php foreach ($tenants as $tenant): ?>
         <tr>
             <td><?php echo htmlspecialchars($tenant['name']); ?></td>
+            <td><?php echo !empty($tenant['user_name']) ? htmlspecialchars($tenant['user_name']) : '<em>Admin / Walk-in</em>'; ?></td>
             <td><?php echo htmlspecialchars($tenant['phone']); ?></td>
             <td><?php echo htmlspecialchars($tenant['cnic'] ?? '-'); ?></td>
             <td><?php echo $tenant['room_no'] ? htmlspecialchars($tenant['room_no']) : '<em>—</em>'; ?></td>
@@ -171,7 +176,7 @@ include '../includes/header.php';
         </tr>
         <?php if ($tenant['status'] === 'active'): ?>
         <tr id="edit-<?php echo (int)$tenant['id']; ?>" style="display:none;">
-            <td colspan="7">
+            <td colspan="8">
                 <form method="POST" class="inline-edit-form">
                     <input type="hidden" name="action" value="edit">
                     <input type="hidden" name="id" value="<?php echo (int)$tenant['id']; ?>">

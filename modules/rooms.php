@@ -3,12 +3,44 @@ session_start();
 if (!isset($_SESSION['user_id'])) {
     header('Location: ../index.php'); exit;
 }
+if (($_SESSION['user_role'] ?? 'user') !== 'admin') {
+    header('Location: ../book-room.php'); exit;
+}
 require_once '../config/db.php';
 
 $baseUrl = rtrim(dirname(dirname($_SERVER['SCRIPT_NAME'])), '/\\');
 $page_title = 'Rooms';
 $success = '';
 $error = '';
+
+$filters = [
+    'q' => trim($_GET['q'] ?? ''),
+    'type' => trim($_GET['type'] ?? ''),
+    'status' => trim($_GET['status'] ?? ''),
+];
+
+$query = "SELECT * FROM rooms WHERE 1=1";
+$params = [];
+
+if ($filters['q'] !== '') {
+    $query .= " AND (room_no LIKE ? OR type LIKE ? OR status LIKE ?)";
+    $search = '%' . $filters['q'] . '%';
+    $params[] = $search;
+    $params[] = $search;
+    $params[] = $search;
+}
+
+if ($filters['type'] !== '') {
+    $query .= " AND type = ?";
+    $params[] = $filters['type'];
+}
+
+if ($filters['status'] !== '') {
+    $query .= " AND status = ?";
+    $params[] = $filters['status'];
+}
+
+$query .= " ORDER BY room_no";
 
 // Handle add room
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'add') {
@@ -55,8 +87,29 @@ if (isset($_GET['edit'])) {
     $edit_room = $stmt->fetch();
 }
 
-// Fetch all rooms
-$rooms = $pdo->query("SELECT * FROM rooms ORDER BY room_no")->fetchAll();
+$roomTypes = $pdo->query("SELECT DISTINCT type FROM rooms ORDER BY type")->fetchAll(PDO::FETCH_COLUMN);
+$roomsStmt = $pdo->prepare($query);
+$roomsStmt->execute($params);
+$rooms = $roomsStmt->fetchAll();
+
+$currentQuery = array_filter($filters, static function ($value) {
+    return $value !== '';
+});
+
+$roomSummary = [
+    'total' => count($rooms),
+    'available' => 0,
+    'occupied' => 0,
+];
+
+foreach ($rooms as $room) {
+    if ($room['status'] === 'available') {
+        $roomSummary['available']++;
+    }
+    if ($room['status'] === 'occupied') {
+        $roomSummary['occupied']++;
+    }
+}
 
 include '../includes/header.php';
 ?>
@@ -67,6 +120,42 @@ include '../includes/header.php';
 
 <?php if ($success): ?><div class="alert alert-success"><?php echo htmlspecialchars($success); ?></div><?php endif; ?>
 <?php if ($error): ?><div class="alert alert-error"><?php echo htmlspecialchars($error); ?></div><?php endif; ?>
+
+<div class="summary-strip">
+    <div class="summary-chip">Showing <?php echo (int)$roomSummary['total']; ?> rooms</div>
+    <div class="summary-chip">Available: <?php echo (int)$roomSummary['available']; ?></div>
+    <div class="summary-chip">Occupied: <?php echo (int)$roomSummary['occupied']; ?></div>
+</div>
+
+<div class="filter-bar">
+    <form method="GET" class="filter-grid">
+        <div class="form-group" style="margin-bottom:0;">
+            <label>Search</label>
+            <input type="search" id="roomSearch" name="q" placeholder="Room no, type, or status" value="<?php echo htmlspecialchars($filters['q']); ?>">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+            <label>Type</label>
+            <select name="type">
+                <option value="">All Types</option>
+                <?php foreach ($roomTypes as $roomType): ?>
+                <option value="<?php echo htmlspecialchars($roomType); ?>" <?php echo $filters['type'] === $roomType ? 'selected' : ''; ?>><?php echo ucfirst(htmlspecialchars($roomType)); ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+            <label>Status</label>
+            <select name="status">
+                <option value="">All Status</option>
+                <option value="available" <?php echo $filters['status'] === 'available' ? 'selected' : ''; ?>>Available</option>
+                <option value="occupied" <?php echo $filters['status'] === 'occupied' ? 'selected' : ''; ?>>Occupied</option>
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            <a href="rooms.php" class="btn btn-sm btn-danger">Clear</a>
+        </div>
+    </form>
+</div>
 
 <div class="form-box" style="margin-bottom:24px;">
     <h3><?php echo (isset($edit_room) && $edit_room['id']) ? 'Edit Room' : 'Add New Room'; ?></h3>
@@ -106,8 +195,15 @@ include '../includes/header.php';
         </tr>
     </thead>
     <tbody>
-        <?php foreach ($rooms as $room): ?>
+        <?php if (empty($rooms)): ?>
         <tr>
+            <td colspan="5">
+                <div class="empty-state">No rooms match the current filters.</div>
+            </td>
+        </tr>
+        <?php endif; ?>
+        <?php foreach ($rooms as $room): ?>
+        <tr data-room-row>
             <td><?php echo htmlspecialchars($room['room_no']); ?></td>
             <td><?php echo ucfirst(htmlspecialchars($room['type'])); ?></td>
             <td>Rs. <?php echo number_format($room['rent'], 2); ?></td>
@@ -116,9 +212,9 @@ include '../includes/header.php';
             </td>
             <td>
                 <div class="table-actions">
-                    <a href="?edit=<?php echo (int)$room['id']; ?>" class="btn btn-sm btn-primary">Edit</a>
+                    <a href="?<?php echo http_build_query(array_merge($currentQuery, ['edit' => (int)$room['id']])); ?>" class="btn btn-sm btn-primary">Edit</a>
                     <?php if ($room['status'] === 'available'): ?>
-                    <a href="?delete=<?php echo (int)$room['id']; ?>" class="btn btn-sm btn-danger" onclick="return confirm('Delete this room?')">Delete</a>
+                    <a href="?<?php echo http_build_query(array_merge($currentQuery, ['delete' => (int)$room['id']])); ?>" class="btn btn-sm btn-danger" onclick="return confirm('Delete this room?')">Delete</a>
                     <?php endif; ?>
                 </div>
             </td>

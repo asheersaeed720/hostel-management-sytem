@@ -1,4 +1,26 @@
 document.addEventListener('DOMContentLoaded', function() {
+    var themeKey = 'hostel-theme';
+    var root = document.body;
+    var savedTheme = localStorage.getItem(themeKey) || 'light';
+
+    function applyTheme(theme) {
+        root.setAttribute('data-theme', theme);
+        localStorage.setItem(themeKey, theme);
+        var toggle = document.getElementById('themeToggle');
+        if (toggle) {
+            toggle.textContent = theme === 'dark' ? 'Light Theme' : 'Dark Theme';
+        }
+    }
+
+    applyTheme(savedTheme);
+
+    var themeToggle = document.getElementById('themeToggle');
+    if (themeToggle) {
+        themeToggle.addEventListener('click', function() {
+            applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+        });
+    }
+
     // Auto-hide alerts after 5 seconds
     var alerts = document.querySelectorAll('.alert');
     alerts.forEach(function(alert) {
@@ -43,6 +65,17 @@ document.addEventListener('DOMContentLoaded', function() {
         if (roomForm && new URLSearchParams(window.location.search).has('edit')) {
             roomForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
+    }
+
+    var roomSearch = document.getElementById('roomSearch');
+    if (roomSearch) {
+        roomSearch.addEventListener('input', function() {
+            var rows = document.querySelectorAll('tbody tr[data-room-row]');
+            var query = this.value.trim().toLowerCase();
+            rows.forEach(function(row) {
+                row.style.display = row.textContent.toLowerCase().indexOf(query) !== -1 ? '' : 'none';
+            });
+        });
     }
 });
 

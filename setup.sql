@@ -9,7 +9,9 @@ CREATE TABLE users (
     id       INT AUTO_INCREMENT PRIMARY KEY,
     name     VARCHAR(100) NOT NULL,
     email    VARCHAR(100) UNIQUE NOT NULL,
-    password VARCHAR(255) NOT NULL
+    phone    VARCHAR(20) DEFAULT NULL,
+    password VARCHAR(255) NOT NULL,
+    role     ENUM('admin','user') NOT NULL DEFAULT 'user'
 );
 
 -- 2. Rooms
@@ -28,9 +30,12 @@ CREATE TABLE tenants (
     phone      VARCHAR(20)  NOT NULL,
     cnic       VARCHAR(20),
     room_id    INT,
+    user_id    INT DEFAULT NULL,
     check_in   DATE NOT NULL,
+    booked_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     status     ENUM('active','checked_out') DEFAULT 'active',
-    FOREIGN KEY (room_id) REFERENCES rooms(id)
+    FOREIGN KEY (room_id) REFERENCES rooms(id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
 -- ============================
@@ -38,8 +43,8 @@ CREATE TABLE tenants (
 -- ============================
 
 -- Admin user (password: admin123)
-INSERT INTO users (name, email, password) VALUES
-('Admin', 'admin@hostel.com', '$2y$12$lRe0159Lp6EHkdaK./zG9uzfXo3lqek89ERot099vQmESLfpOVF0q');
+INSERT INTO users (name, email, phone, password, role) VALUES
+('Admin', 'admin@hostel.com', NULL, '$2y$12$lRe0159Lp6EHkdaK./zG9uzfXo3lqek89ERot099vQmESLfpOVF0q', 'admin');
 
 -- Rooms
 INSERT INTO rooms (room_no, type, rent) VALUES

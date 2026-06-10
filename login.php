@@ -2,7 +2,8 @@
 session_start();
 
 if (isset($_SESSION['user_id'])) {
-    header('Location: dashboard.php'); exit;
+    $redirect = ($_SESSION['user_role'] ?? 'admin') === 'admin' ? 'dashboard.php' : 'book-room.php';
+    header('Location: ' . $redirect); exit;
 }
 
 $baseUrl = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
@@ -21,7 +22,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($user && password_verify($password, $user['password'])) {
         $_SESSION['user_id'] = $user['id'];
         $_SESSION['user_name'] = $user['name'];
-        header('Location: dashboard.php'); exit;
+        $_SESSION['user_role'] = $user['role'] ?? 'admin';
+        $redirect = $_SESSION['user_role'] === 'admin' ? 'dashboard.php' : 'book-room.php';
+        header('Location: ' . $redirect); exit;
     } else {
         $error = 'Invalid email or password.';
     }
@@ -32,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Login — Hostel Management</title>
+    <title>Login — Hostel Management</title>
     <link rel="stylesheet" href="<?php echo $baseUrl; ?>/assets/css/style.css">
     <style>
         .login-box { max-width:400px;margin:40px auto;padding:40px;background:#fff;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.1); }
@@ -46,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body>
 <div class="login-box">
-    <h2 style="text-align:center;">🏨 Hostel Admin Login</h2>
+    <h2 style="text-align:center;">🏨 Hostel Login</h2>
     <?php if ($error): ?><div class="alert-error"><?php echo htmlspecialchars($error); ?></div><?php endif; ?>
     <form method="POST">
         <div class="form-group">
@@ -59,6 +62,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
         <button type="submit" class="btn">Login</button>
     </form>
+    <div style="margin-top:14px;text-align:center;">
+        <a href="registration.php">New user? Register here</a>
+    </div>
 </div>
 </body>
 </html>

@@ -1,5 +1,9 @@
 <?php
+session_start();
 require_once 'config/db.php';
+
+$userRole = $_SESSION['user_role'] ?? null;
+$isLoggedIn = isset($_SESSION['user_id']);
 
 $total_rooms = $pdo->query("SELECT COUNT(*) FROM rooms")->fetchColumn();
 $available_rooms = $pdo->query("SELECT COUNT(*) FROM rooms WHERE status='available'")->fetchColumn();
@@ -20,6 +24,7 @@ $baseUrl = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
         .hero { background: linear-gradient(135deg, var(--primary) 0%, #2a6faa 100%); color:#fff; padding:60px 40px; text-align:center; border-radius:12px; margin-bottom:28px; }
         .hero h1 { font-size:2rem; margin-bottom:12px; }
         .hero p { font-size:1.1rem; opacity:.85; margin-bottom:24px; }
+        .hero-actions { display:flex; justify-content:center; gap:12px; flex-wrap:wrap; }
         .hero .btn { font-size:1rem; padding:12px 32px; }
         .section-title { font-size:1.3rem; font-weight:700; color:var(--primary); margin-bottom:16px; padding-bottom:8px; border-bottom:2px solid var(--primary); }
         .info-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:28px; }
@@ -37,7 +42,19 @@ $baseUrl = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
     <div class="hero">
         <h1>🏨 Hostel Management System</h1>
         <p>University OEL — Manage rooms, tenants &amp; more</p>
-        <a href="<?php echo $baseUrl; ?>/login.php" class="btn btn-primary" style="background:var(--accent);">Admin Login →</a>
+        <div class="hero-actions">
+            <?php if ($isLoggedIn && $userRole === 'user'): ?>
+                <a href="<?php echo $baseUrl; ?>/book-room.php" class="btn btn-primary" style="background:var(--accent);">Book Room →</a>
+                <a href="<?php echo $baseUrl; ?>/logout.php" class="btn btn-primary">Logout</a>
+            <?php elseif ($isLoggedIn && $userRole === 'admin'): ?>
+                <a href="<?php echo $baseUrl; ?>/dashboard.php" class="btn btn-primary" style="background:var(--accent);">Go to Dashboard →</a>
+                <a href="<?php echo $baseUrl; ?>/logout.php" class="btn btn-primary">Logout</a>
+            <?php else: ?>
+                <a href="<?php echo $baseUrl; ?>/registration.php" class="btn btn-primary" style="background:var(--accent);">Register to Book →</a>
+                <a href="<?php echo $baseUrl; ?>/book-room.php" class="btn btn-primary">Book Room</a>
+                <a href="<?php echo $baseUrl; ?>/login.php" class="btn btn-primary">Admin Login</a>
+            <?php endif; ?>
+        </div>
     </div>
 
     <div style="margin-bottom:28px;">
@@ -65,7 +82,7 @@ $baseUrl = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
         <div class="section-title">🚪 All Rooms</div>
         <table>
             <thead>
-                <tr><th>Room No</th><th>Type</th><th>Rent</th><th>Status</th></tr>
+                <tr><th>Room No</th><th>Type</th><th>Rent</th><th>Status</th><th>Action</th></tr>
             </thead>
             <tbody>
                 <?php foreach ($rooms as $room): ?>
@@ -74,6 +91,13 @@ $baseUrl = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
                     <td><?php echo ucfirst(htmlspecialchars($room['type'])); ?></td>
                     <td>Rs. <?php echo number_format($room['rent'], 2); ?></td>
                     <td><span class="badge badge-<?php echo $room['status']; ?>"><?php echo ucfirst(str_replace('_', ' ', $room['status'])); ?></span></td>
+                    <td>
+                        <?php if ($room['status'] === 'available' && $userRole !== 'admin'): ?>
+                            <a href="<?php echo $baseUrl; ?>/<?php echo $isLoggedIn ? 'book-room.php?room_id=' . (int)$room['id'] : 'registration.php'; ?>" class="btn btn-sm btn-primary"><?php echo $isLoggedIn ? 'Book Now' : 'Register'; ?></a>
+                        <?php else: ?>
+                            <span style="color:#888;">Unavailable</span>
+                        <?php endif; ?>
+                    </td>
                 </tr>
                 <?php endforeach; ?>
             </tbody>
