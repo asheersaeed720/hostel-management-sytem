@@ -13,6 +13,10 @@ $page_title = 'Tenants';
 $success = '';
 $error = '';
 
+$columnStmt = $pdo->prepare("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tenants' AND COLUMN_NAME = 'user_id'");
+$columnStmt->execute();
+$hasUserIdColumn = (int)$columnStmt->fetchColumn() > 0;
+
 // Handle checkout
 if (isset($_GET['checkout'])) {
     $id = (int)$_GET['checkout'];
@@ -86,7 +90,15 @@ $view_all = isset($_GET['view_all']);
 $status_filter = $view_all ? '' : 'active';
 $where = $status_filter ? "WHERE t.status = '$status_filter'" : "";
 
-$tenants = $pdo->query("SELECT t.*, r.room_no, u.name AS user_name FROM tenants t LEFT JOIN rooms r ON t.room_id = r.id LEFT JOIN users u ON t.user_id = u.id $where ORDER BY t.id DESC")->fetchAll();
+$tenantSelect = "SELECT t.*, r.room_no";
+$tenantJoin = " FROM tenants t LEFT JOIN rooms r ON t.room_id = r.id";
+
+if ($hasUserIdColumn) {
+    $tenantSelect .= ", u.name AS user_name";
+    $tenantJoin .= " LEFT JOIN users u ON t.user_id = u.id";
+}
+
+$tenants = $pdo->query($tenantSelect . $tenantJoin . " $where ORDER BY t.id DESC")->fetchAll();
 $available_rooms = $pdo->query("SELECT * FROM rooms WHERE status='available' ORDER BY room_no")->fetchAll();
 
 include '../includes/header.php';
